@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>入退室管理システム</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e14; --panel: #0f1620; --border: #1e3a5f;
+    --accent: #00b4d8; --accent2: #f72585; --green: #06d6a0;
+    --yellow: #ffd60a; --text: #cdd9e5; --text-dim: #4a6580;
+    --mono: 'Share Tech Mono', monospace; --sans: 'Noto Sans JP', sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh; overflow-x:hidden; }
+  body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(0,180,216,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,180,216,0.03) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:0; }
+  .wrapper { position:relative; z-index:1; max-width:1200px; margin:0 auto; padding:24px 20px; }
+  header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:20px; margin-bottom:28px; flex-wrap:wrap; gap:16px; }
+  .logo { display:flex; align-items:center; gap:14px; }
+  .logo-icon { width:44px; height:44px; border:2px solid var(--accent); display:grid; place-items:center; clip-path:polygon(10% 0%,90% 0%,100% 10%,100% 90%,90% 100%,10% 100%,0% 90%,0% 10%); background:rgba(0,180,216,0.1); }
+  .logo-icon svg { color:var(--accent); }
+  .logo-text h1 { font-size:18px; font-weight:700; letter-spacing:0.1em; color:#fff; }
+  .logo-text p { font-family:var(--mono); font-size:10px; color:var(--accent); letter-spacing:0.2em; text-transform:uppercase; margin-top:2px; }
+  .clock-time { font-family:var(--mono); font-size:28px; color:var(--accent); letter-spacing:0.05em; line-height:1; text-align:right; }
+  .clock-date { font-family:var(--mono); font-size:11px; color:var(--text-dim); margin-top:4px; letter-spacing:0.08em; text-align:right; }
+  .tab-nav { display:flex; margin-bottom:24px; border-bottom:1px solid var(--border); }
+  .tab-btn { padding:10px 24px; background:transparent; border:none; border-bottom:2px solid transparent; font-family:var(--mono); font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:var(--text-dim); cursor:pointer; transition:all 0.2s; margin-bottom:-1px; display:flex; align-items:center; gap:8px; }
+  .tab-btn:hover { color:var(--text); }
+  .tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .tab-count { background:rgba(0,180,216,0.15); color:var(--accent); border-radius:10px; padding:1px 7px; font-size:10px; }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; }
+  .stats-bar { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:24px; }
+  .stat-card { background:var(--panel); border:1px solid var(--border); padding:16px 20px; position:relative; overflow:hidden; }
+  .stat-card::before { content:''; position:absolute; top:0; left:0; width:3px; height:100%; }
+  .stat-card.present::before { background:var(--green); }
+  .stat-card.today::before { background:var(--accent); }
+  .stat-card.total::before { background:var(--yellow); }
+  .stat-label { font-size:10px; letter-spacing:0.15em; color:var(--text-dim); text-transform:uppercase; font-family:var(--mono); }
+  .stat-value { font-family:var(--mono); font-size:32px; line-height:1; margin-top:6px; }
+  .stat-card.present .stat-value { color:var(--green); }
+  .stat-card.today .stat-value { color:var(--accent); }
+  .stat-card.total .stat-value { color:var(--yellow); }
+  .main-grid { display:grid; grid-template-columns:360px 1fr; gap:20px; align-items:start; }
+  .panel { background:var(--panel); border:1px solid var(--border); }
+  .panel-header { padding:14px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .ph-left { display:flex; align-items:center; gap:10px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .panel-title { font-size:11px; letter-spacing:0.15em; text-transform:uppercase; font-family:var(--mono); color:var(--text-dim); }
+  .panel-body { padding:24px 20px; }
+  .field { margin-bottom:18px; }
+  .field label { display:block; font-size:10px; letter-spacing:0.15em; color:var(--text-dim); font-family:var(--mono); text-transform:uppercase; margin-bottom:8px; }
+  .field input { width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); font-family:var(--mono); font-size:18px; padding:12px 16px; outline:none; letter-spacing:0.1em; transition:border-color 0.2s; }
+  .field input:focus { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .field input::placeholder { color:var(--text-dim); font-size:13px; }
+  .name-preview { margin-top:6px; font-family:var(--mono); font-size:12px; color:var(--green); min-height:18px; letter-spacing:0.05em; }
+  .name-preview.unknown { color:var(--accent2); }
+  .btn-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px; }
+  .btn { padding:14px; border:none; font-family:var(--mono); font-size:13px; letter-spacing:0.12em; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.15s; text-transform:uppercase; }
+  .btn-enter { background:var(--green); color:#0a1f16; font-weight:700; }
+  .btn-enter:hover { filter:brightness(1.15); transform:translateY(-1px); }
+  .btn-exit { background:transparent; color:var(--accent2); border:1px solid var(--accent2); }
+  .btn-exit:hover { background:rgba(247,37,133,0.1); transform:translateY(-1px); }
+  .toast { margin-top:16px; padding:12px 16px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; border-left:3px solid transparent; opacity:0; transform:translateY(-6px); transition:all 0.3s; display:none; }
+  .toast.show { display:block; opacity:1; transform:translateY(0); }
+  .toast.success { background:rgba(6,214,160,0.1); border-color:var(--green); color:var(--green); }
+  .toast.error { background:rgba(247,37,133,0.1); border-color:var(--accent2); color:var(--accent2); }
+  .log-scroll { max-height:520px; overflow-y:auto; }
+  .log-scroll::-webkit-scrollbar { width:4px; }
+  .log-scroll::-webkit-scrollbar-thumb { background:var(--border); }
+  table { width:100%; border-collapse:collapse; }
+  thead th { font-family:var(--mono); font-size:10px; letter-spacing:0.15em; text-transform:uppercase; color:var(--text-dim); padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--panel); z-index:1; }
+  tbody tr { border-bottom:1px solid rgba(30,58,95,0.4); transition:background 0.15s; }
+  tbody tr:hover { background:rgba(0,180,216,0.04); }
+  tbody td { padding:11px 14px; font-size:13px; }
+  .td-id { font-family:var(--mono); color:var(--accent); letter-spacing:0.1em; }
+  .td-time { font-family:var(--mono); font-size:12px; }
+  .td-time.exit { color:var(--text-dim); }
+  .badge { display:inline-flex; align-items:center; gap:5px; font-family:var(--mono); font-size:10px; letter-spacing:0.1em; padding:3px 8px; border-radius:2px; text-transform:uppercase; }
+  .badge.in { background:rgba(6,214,160,0.15); color:var(--green); border:1px solid rgba(6,214,160,0.3); }
+  .badge.out { background:rgba(100,100,120,0.15); color:var(--text-dim); border:1px solid rgba(100,100,120,0.3); }
+  .empty-state { padding:60px 20px; text-align:center; color:var(--text-dim); font-family:var(--mono); font-size:12px; letter-spacing:0.1em; }
+  .empty-state svg { display:block; margin:0 auto 16px; opacity:.2; }
+  .duration { font-family:var(--mono); font-size:11px; color:var(--text-dim); }
+  .btn-sm { padding:7px 14px; background:transparent; border:1px solid var(--border); color:var(--text-dim); font-family:var(--mono); font-size:10px; letter-spacing:0.12em; text-transform:uppercase; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.15s; }
+  .btn-sm:hover { border-color:var(--accent); color:var(--accent); }
+  .master-toolbar { display:flex; gap:10px; padding:16px 20px; border-bottom:1px solid var(--border); flex-wrap:wrap; align-items:center; }
+  .master-toolbar input { background:var(--bg); border:1px solid var(--border); color:var(--text); font-family:var(--mono); font-size:13px; padding:8px 12px; outline:none; flex:1; min-width:120px; transition:border-color 0.2s; }
+  .master-toolbar input:focus { border-color:var(--accent); }
+  .master-toolbar input::placeholder { color:var(--text-dim); font-size:12px; }
+  .btn-add { padding:8px 18px; background:var(--accent); border:none; color:#061a22; font-family:var(--mono); font-size:11px; letter-spacing:0.12em; text-transform:uppercase; cursor:pointer; transition:all 0.15s; font-weight:700; white-space:nowrap; }
+  .btn-add:hover { filter:brightness(1.15); }
+  .csv-zone { border:1px dashed var(--border); padding:20px; margin:16px 20px; text-align:center; cursor:pointer; transition:all 0.2s; position:relative; }
+  .csv-zone:hover { border-color:var(--accent); background:rgba(0,180,216,0.04); }
+  .csv-zone p { font-family:var(--mono); font-size:11px; color:var(--text-dim); letter-spacing:0.1em; line-height:1.8; }
+  .csv-zone span { color:var(--accent); }
+  .csv-zone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .master-table-wrap { max-height:400px; overflow-y:auto; }
+  .master-table-wrap::-webkit-scrollbar { width:4px; }
+  .master-table-wrap::-webkit-scrollbar-thumb { background:var(--border); }
+  .delete-btn { background:none; border:none; color:var(--text-dim); cursor:pointer; padding:3px 6px; font-family:var(--mono); font-size:11px; transition:color 0.15s; }
+  .delete-btn:hover { color:var(--accent2); }
+  .master-count { font-family:var(--mono); font-size:10px; color:var(--text-dim); padding:10px 20px; border-top:1px solid var(--border); letter-spacing:0.1em; }
+  @media(max-width:768px) { .main-grid{grid-template-columns:1fr} .stats-bar{grid-template-columns:1fr} .clock-time{font-size:22px} }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <div class="logo-text">
+        <h1>入退室管理システム</h1>
+        <p>Access Control System</p>
+      </div>
+    </div>
+    <div>
+      <div class="clock-time" id="clock">--:--:--</div>
+      <div class="clock-date" id="date"></div>
+    </div>
+  </header>
+
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('access')" id="tab-access">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      入退室
+    </button>
+    <button class="tab-btn" onclick="switchTab('master')" id="tab-master">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      社員マスタ
+      <span class="tab-count" id="master-count-badge">0</span>
+    </button>
+  </div>
+
+  <!-- TAB: 入退室 -->
+  <div class="tab-content active" id="content-access">
+    <div class="stats-bar">
+      <div class="stat-card present"><div class="stat-label">現在室内</div><div class="stat-value" id="stat-present">0</div></div>
+      <div class="stat-card today"><div class="stat-label">本日入室</div><div class="stat-value" id="stat-today">0</div></div>
+      <div class="stat-card total"><div class="stat-label">累計記録</div><div class="stat-value" id="stat-total">0</div></div>
+    </div>
+    <div class="main-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="ph-left"><div class="dot"></div><span class="panel-title">入退室処理</span></div>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label>社員番号</label>
+            <input type="text" id="emp-id" placeholder="例: EMP-001" maxlength="20" autocomplete="off" oninput="onEmpIdInput(this.value)">
+            <div class="name-preview" id="name-preview"></div>
+          </div>
+          <div class="field">
+            <label>氏名</label>
+            <input type="text" id="emp-name" placeholder="社員番号入力で自動入力" maxlength="30" autocomplete="off">
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-enter" onclick="recordEntry()">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+              入室
+            </button>
+            <button class="btn btn-exit" onclick="recordExit()">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              退室
+            </button>
+          </div>
+          <div class="toast" id="toast"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="ph-left"><div class="dot" style="background:var(--yellow);box-shadow:0 0 8px var(--yellow)"></div><span class="panel-title">入退室ログ</span></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-sm" onclick="exportCSV()">
+              <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              CSV出力
+            </button>
+            <button class="btn-sm" onclick="clearAll()" style="border-color:rgba(247,37,133,0.3);color:rgba(247,37,133,0.6)">
+              <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+              クリア
+            </button>
+          </div>
+        </div>
+        <div class="log-scroll">
+          <table>
+            <thead><tr><th>社員番号</th><th>氏名</th><th>入室時刻</th><th>退室時刻</th><th>滞在</th><th>状態</th></tr></thead>
+            <tbody id="log-body"></tbody>
+          </table>
+          <div class="empty-state" id="empty-state">
+            <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            記録がありません
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: 社員マスタ -->
+  <div class="tab-content" id="content-master">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="ph-left"><div class="dot" style="background:var(--green);box-shadow:0 0 8px var(--green)"></div><span class="panel-title">社員マスタ管理</span></div>
+      </div>
+      <div class="master-toolbar">
+        <input type="text" id="new-id" placeholder="社員番号（例: EMP-001）" maxlength="20">
+        <input type="text" id="new-name" placeholder="氏名（例: 山田 太郎）" maxlength="30">
+        <input type="text" id="new-dept" placeholder="部署（任意）" maxlength="20">
+        <button class="btn-add" onclick="addEmployee()">+ 追加</button>
+      </div>
+      <div class="csv-zone" id="csv-zone">
+        <input type="file" accept=".csv" onchange="importCSV(event)">
+        <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin:0 auto 10px;color:var(--accent);display:block;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <p>CSVファイルをドロップ、またはクリックして選択<br><span>書式: 社員番号, 氏名, 部署（ヘッダー行あり・なし両方OK）</span></p>
+      </div>
+      <div style="padding:0 20px 14px;display:flex;gap:10px;align-items:center">
+        <button class="btn-sm" onclick="downloadSampleCSV()">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          サンプルCSVをダウンロード
+        </button>
+        <button class="btn-sm" onclick="clearMaster()" style="border-color:rgba(247,37,133,0.3);color:rgba(247,37,133,0.6)">全削除</button>
+      </div>
+      <div class="master-table-wrap">
+        <table>
+          <thead><tr><th>社員番号</th><th>氏名</th><th>部署</th><th></th></tr></thead>
+          <tbody id="master-body"></tbody>
+        </table>
+        <div class="empty-state" id="master-empty">
+          <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          社員が登録されていません
+        </div>
+      </div>
+      <div class="master-count" id="master-footer"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let records   = JSON.parse(localStorage.getItem('access_records')   || '[]');
+let employees = JSON.parse(localStorage.getItem('employee_master')  || '[]');
+
+function saveRecords()   { localStorage.setItem('access_records',   JSON.stringify(records)); }
+function saveEmployees() { localStorage.setItem('employee_master',  JSON.stringify(employees)); }
+
+function now()     { return new Date(); }
+function fmt(d)    { return d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function fmtDate(d){ return d.toLocaleDateString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'}); }
+
+function diff(a,b){
+  const ms=new Date(b)-new Date(a), h=Math.floor(ms/3600000), m=Math.floor((ms%3600000)/60000), s=Math.floor((ms%60000)/1000);
+  return h>0?`${h}h ${m}m`:m>0?`${m}m ${s}s`:`${s}s`;
+}
+
+function toast(msg,type){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className=`toast show ${type}`;
+  setTimeout(()=>{el.className='toast';},3000);
+}
+
+function findEmployee(id){ return employees.find(e=>e.id.toUpperCase()===id.toUpperCase())||null; }
+
+function onEmpIdInput(val){
+  const id=val.trim().toUpperCase();
+  const preview=document.getElementById('name-preview');
+  const nameInput=document.getElementById('emp-name');
+  if(!id){ preview.textContent=''; nameInput.value=''; nameInput.placeholder='社員番号入力で自動入力'; return; }
+  const emp=findEmployee(id);
+  if(emp){
+    nameInput.value=emp.name;
+    preview.textContent=`✓ ${emp.name}${emp.dept?'　'+emp.dept:''}`;
+    preview.className='name-preview';
+  } else {
+    nameInput.value=''; nameInput.placeholder='未登録 — 手入力できます';
+    preview.textContent='未登録の社員番号です'; preview.className='name-preview unknown';
+  }
+}
+
+function recordEntry(){
+  const empId=document.getElementById('emp-id').value.trim().toUpperCase();
+  if(!empId){toast('▶ 社員番号を入力してください','error');return;}
+  if(records.find(r=>r.empId===empId&&!r.exitTime)){toast(`▶ ${empId} は既に入室中です`,'error');return;}
+  const emp=findEmployee(empId);
+  const name=emp?emp.name:document.getElementById('emp-name').value.trim();
+  const n=now();
+  records.unshift({id:Date.now(),empId,name,entryTime:n.toISOString(),exitTime:null,date:fmtDate(n)});
+  saveRecords(); renderLog(); updateStats();
+  toast(`✓ 入室記録しました — ${fmt(n)}`,'success');
+  document.getElementById('emp-id').value='';
+  document.getElementById('emp-name').value='';
+  document.getElementById('name-preview').textContent='';
+}
+
+function recordExit(){
+  const empId=document.getElementById('emp-id').value.trim().toUpperCase();
+  if(!empId){toast('▶ 社員番号を入力してください','error');return;}
+  const rec=records.find(r=>r.empId===empId&&!r.exitTime);
+  if(!rec){toast(`▶ ${empId} の入室記録がありません`,'error');return;}
+  const n=now(); rec.exitTime=n.toISOString();
+  saveRecords(); renderLog(); updateStats();
+  toast(`✓ 退室記録しました — ${fmt(n)}`,'success');
+  document.getElementById('emp-id').value='';
+  document.getElementById('emp-name').value='';
+  document.getElementById('name-preview').textContent='';
+}
+
+function renderLog(){
+  const tbody=document.getElementById('log-body'), empty=document.getElementById('empty-state');
+  if(!records.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML=records.map(r=>{
+    const inside=!r.exitTime;
+    return `<tr>
+      <td class="td-id">${r.empId}</td>
+      <td style="font-size:13px">${r.name||'<span style="color:var(--text-dim)">—</span>'}</td>
+      <td class="td-time">${fmt(new Date(r.entryTime))}<br><span style="font-size:10px;color:var(--text-dim)">${r.date}</span></td>
+      <td class="td-time ${inside?'':'exit'}">${r.exitTime?fmt(new Date(r.exitTime)):'—'}</td>
+      <td class="duration">${r.exitTime?diff(r.entryTime,r.exitTime):'在室中'}</td>
+      <td>${inside?'<span class="badge in">● 入室中</span>':'<span class="badge out">退室済</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function updateStats(){
+  const today=fmtDate(now());
+  document.getElementById('stat-present').textContent=records.filter(r=>!r.exitTime).length;
+  document.getElementById('stat-today').textContent=records.filter(r=>r.date===today).length;
+  document.getElementById('stat-total').textContent=records.length;
+}
+
+function clearAll(){
+  if(!confirm('入退室記録をすべて削除しますか？'))return;
+  records=[];saveRecords();renderLog();updateStats();toast('記録をクリアしました','success');
+}
+
+function exportCSV(){
+  if(!records.length){toast('▶ 出力するデータがありません','error');return;}
+  const rows=[['社員番号','氏名','日付','入室時刻','退室時刻','滞在時間']];
+  records.forEach(r=>rows.push([r.empId,r.name||'',r.date,new Date(r.entryTime).toLocaleTimeString('ja-JP'),r.exitTime?new Date(r.exitTime).toLocaleTimeString('ja-JP'):'',r.exitTime?diff(r.entryTime,r.exitTime):'']));
+  const csv='\uFEFF'+rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download=`入退室記録_${fmtDate(now()).replace(/\//g,'-')}.csv`;a.click();
+  toast('✓ CSVを出力しました','success');
+}
+
+function addEmployee(){
+  const id=document.getElementById('new-id').value.trim().toUpperCase();
+  const name=document.getElementById('new-name').value.trim();
+  const dept=document.getElementById('new-dept').value.trim();
+  if(!id||!name){alert('社員番号と氏名は必須です');return;}
+  if(employees.find(e=>e.id===id)){alert(`${id} は既に登録されています`);return;}
+  employees.push({id,name,dept});saveEmployees();renderMaster();
+  document.getElementById('new-id').value='';
+  document.getElementById('new-name').value='';
+  document.getElementById('new-dept').value='';
+}
+
+function deleteEmployee(id){
+  if(!confirm(`${id} を削除しますか？`))return;
+  employees=employees.filter(e=>e.id!==id);saveEmployees();renderMaster();
+}
+
+function clearMaster(){
+  if(!confirm('社員マスタをすべて削除しますか？'))return;
+  employees=[];saveEmployees();renderMaster();
+}
+
+function renderMaster(){
+  const tbody=document.getElementById('master-body'),empty=document.getElementById('master-empty'),footer=document.getElementById('master-footer'),badge=document.getElementById('master-count-badge');
+  badge.textContent=employees.length;
+  if(!employees.length){tbody.innerHTML='';empty.style.display='block';footer.textContent='';return;}
+  empty.style.display='none';
+  footer.textContent=`登録社員数: ${employees.length} 名`;
+  tbody.innerHTML=employees.map(e=>`<tr><td class="td-id">${e.id}</td><td style="font-size:13px">${e.name}</td><td style="font-size:12px;color:var(--text-dim)">${e.dept||'—'}</td><td><button class="delete-btn" onclick="deleteEmployee('${e.id}')">✕ 削除</button></td></tr>`).join('');
+}
+
+function importCSV(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const lines=e.target.result.split(/\r?\n/).filter(l=>l.trim());
+    let added=0,skipped=0;
+    lines.forEach((line,idx)=>{
+      const cols=line.split(',').map(c=>c.trim().replace(/^"|"$/g,''));
+      const [rawId,rawName,rawDept]=cols;
+      if(!rawId||!rawName)return;
+      if(idx===0&&(rawId==='社員番号'||rawId.toLowerCase()==='id'||rawId.toLowerCase()==='employee_id'))return;
+      const id=rawId.toUpperCase();
+      if(employees.find(emp=>emp.id===id)){skipped++;return;}
+      employees.push({id,name:rawName,dept:rawDept||''});added++;
+    });
+    saveEmployees();renderMaster();
+    alert(`インポート完了\n追加: ${added} 件 / スキップ(重複): ${skipped} 件`);
+    event.target.value='';
+  };
+  reader.readAsText(file,'UTF-8');
+}
+
+function downloadSampleCSV(){
+  const sample='\uFEFF社員番号,氏名,部署\nEMP-001,山田 太郎,営業部\nEMP-002,鈴木 花子,総務部\nEMP-003,田中 一郎,開発部\n';
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(sample);
+  a.download='社員マスタ_サンプル.csv';a.click();
+}
+
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  document.getElementById(`content-${tab}`).classList.add('active');
+}
+
+function tickClock(){
+  const n=now();
+  document.getElementById('clock').textContent=fmt(n);
+  document.getElementById('date').textContent=n.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+}
+setInterval(tickClock,1000);tickClock();
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('emp-id').addEventListener('keydown',e=>{if(e.key==='Enter')recordEntry();});
+  document.getElementById('new-name').addEventListener('keydown',e=>{if(e.key==='Enter')addEmployee();});
+  const zone=document.getElementById('csv-zone');
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.style.borderColor='var(--accent)';});
+  zone.addEventListener('dragleave',()=>{zone.style.borderColor='';});
+  zone.addEventListener('drop',e=>{
+    e.preventDefault();zone.style.borderColor='';
+    const file=e.dataTransfer.files[0];
+    if(file&&file.name.endsWith('.csv')){importCSV({target:{files:[file],value:''}});}
+  });
+});
+
+renderLog();renderMaster();updateStats();
+</script>
+</body>
+</html>
